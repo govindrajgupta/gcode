@@ -111,16 +111,23 @@ function Install-Source {
     if (-not (Test-Path -LiteralPath (Join-Path $unpacked 'bun.lock')) -or -not (Test-Path -LiteralPath (Join-Path $unpacked 'packages\cli\src\index.ts'))) {
       throw 'The verified Gcode source archive is incomplete.'
     }
-    Push-Location $unpacked
-    try { & $bun install --frozen-lockfile; if ($LASTEXITCODE -ne 0) { throw 'Bun could not install the pinned Gcode dependencies.' } }
-    finally { Pop-Location }
     New-Item -ItemType Directory -Force -Path $versionDirectory | Out-Null
     Remove-InstallTree $source
     $safeUnpacked = Assert-InstallPath $unpacked
     $safeSource = Assert-InstallPath $source
     Move-Item -LiteralPath $safeUnpacked -Destination $safeSource
-    Set-Content -LiteralPath (Join-Path $source '.gcode-ready') -Value 'ready' -NoNewline
-    return $source
+    try {
+      # Bun workspace links must be created at their permanent path. Moving the
+      # installed tree afterward leaves links pointing back into the staging dir.
+      Push-Location $source
+      try { & $bun install --frozen-lockfile; if ($LASTEXITCODE -ne 0) { throw 'Bun could not install the pinned Gcode dependencies.' } }
+      finally { Pop-Location }
+      Set-Content -LiteralPath (Join-Path $source '.gcode-ready') -Value 'ready' -NoNewline
+      return $source
+    } catch {
+      Remove-InstallTree $source
+      throw
+    }
   } finally { Remove-InstallTree $stage }
 }
 
@@ -195,5 +202,9 @@ if (-not (Test-Path -LiteralPath (Join-Path $source '.gcode-ready'))) {
 }
 $bun = Get-Bun
 $entry = Join-Path $source 'packages\cli\src\index.ts'
-& $bun $entry @args
+$preload = Join-Path $source 'packages\cli\node_modules\@opentui\solid\scripts\preload.js'
+if (-not (Test-Path -LiteralPath $preload)) { throw 'The installed Gcode source is missing the terminal preload.' }
+# The package bunfig only applies when Bun starts inside packages/cli. An explicit
+# preload keeps the caller's project directory as the working directory.
+& $bun --preload=$preload $entry @args
 exit $LASTEXITCODE

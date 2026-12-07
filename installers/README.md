@@ -41,4 +41,4 @@ Per-user locations:
 
 ## Publishing a release
 
-Push a `gcode-vX.Y.Z` tag to `govindrajgupta/gcode`. `.github/workflows/gcode-release.yml` builds the standalone targets, stores launchers and a source archive as assets, and creates a GitHub release. It is guarded to run only in that repository. Do not publish a release until the tagged commit and bundled dependencies are reviewed. GitHub must expose `digest: sha256:<64 hex characters>` for every asset; the installers reject assets without it. This workspace has not published or tagged a release.
+Push a `gcode-vX.Y.Z` tag to `govindrajgupta/gcode`. `.github/workflows/gcode-release.yml` builds the standalone targets, stores launchers and a source archive as assets, and creates a GitHub release. It is guarded to run only in that repository. Do not publish a release until the tagged commit and bundled dependencies are reviewed. GitHub must expose `digest: sha256:<64 hex characters>` for every asset; the installers reject assets without it.

@@ -36,6 +36,15 @@ process.env.no_proxy = noProxy
 // The pane's OSC 7577 program resume token must not reach any child: the service, shells or session environments.
 delete process.env.OSC7577_TOKEN
 
+// Standalone's private server needs the session for the Gcode gateway. The
+// generic child spawner strips GCODE_API_TOKEN, so receive a one-use alias and
+// remove it before the server or any user tool starts.
+const standaloneToken = process.env.GCODE_STANDALONE_TOKEN
+delete process.env.GCODE_STANDALONE_TOKEN
+if (standaloneToken && process.argv.includes("serve") && process.argv.includes("--stdio")) {
+  process.env.GCODE_API_TOKEN = standaloneToken
+}
+
 ensurePluginRuntime()
 
 if (process.env.OPENCODE_SSH_ASKPASS_PORT) {

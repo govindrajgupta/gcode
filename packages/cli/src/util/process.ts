@@ -7,7 +7,18 @@ export function selfCommand() {
   if (runtime !== "bun" && runtime !== "node" && runtime !== "nodejs") return [process.execPath]
   if (!entrypoint) throw new Error("Failed to resolve CLI entrypoint")
   if (runtime === "node" || runtime === "nodejs") return [process.execPath, ...nodeFlags(), entrypoint]
-  return [process.execPath, entrypoint]
+  // Source installs load the terminal's TSX transform with Bun's --preload.
+  // Standalone server children must inherit it, or imports of TUI modules fail.
+  return [process.execPath, ...bunPreloads(), entrypoint]
+}
+
+function bunPreloads() {
+  return process.execArgv.flatMap((arg, index, args) => {
+    if (arg === "--preload" || arg === "-r") return args[index + 1] ? [arg, args[index + 1]] : []
+    if (index > 0 && (args[index - 1] === "--preload" || args[index - 1] === "-r")) return []
+    if (arg.startsWith("--preload=") || arg.startsWith("-r=")) return [arg]
+    return []
+  })
 }
 
 function nodeFlags() {

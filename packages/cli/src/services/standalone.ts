@@ -21,7 +21,9 @@ function command(password: string, options: Options) {
     cwd: startupDirectory,
     // Explicit entry wins over anything inherited, so a user-exported
     // OPENCODE_PASSWORD cannot shadow the child's lease credential.
-    env: { OPENCODE_PASSWORD: password },
+    // The general child spawner strips GCODE_API_TOKEN from every process so
+    // tools cannot inherit it. Hand the private server this one-use alias.
+    env: { OPENCODE_PASSWORD: password, GCODE_STANDALONE_TOKEN: process.env.GCODE_API_TOKEN },
     extendEnv: true,
     // The server treats EOF on this pipe as the end of its ownership lease.
     // The OS closes it even when the TUI is killed before Effect finalizers run.
