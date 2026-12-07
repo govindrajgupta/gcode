@@ -77,6 +77,7 @@ function Plugins(props: { context: Plugin.Context }) {
 function View(props: { context: Plugin.Context }) {
   const dimensions = useTerminalDimensions()
   const visibility = createMemo(() => homeFooterVisibility(dimensions().width))
+  const showDeck = () => dimensions().width >= 80 && dimensions().height >= 24
 
   return (
     <Show when={dimensions().height >= 14 && dimensions().width >= 44}>
@@ -86,19 +87,27 @@ function View(props: { context: Plugin.Context }) {
         paddingBottom={dimensions().height < 16 ? 0 : 1}
         paddingLeft={2}
         paddingRight={2}
-        flexDirection="row"
+        flexDirection="column"
         flexShrink={0}
-        gap={2}
       >
-        <Mcp context={props.context} />
-        <Plugins context={props.context} />
-        <Slot path="home.footer.status" />
-        <box flexGrow={1} />
-        <Show when={visibility().version}>
-          <box flexShrink={0}>
-            <text fg={props.context.theme.text.muted}>{props.context.app.version}</text>
+        <Show when={showDeck()}>
+          <box width="100%" flexDirection="row" justifyContent="space-between" gap={2}>
+            <text fg={props.context.theme.text.action.primary.selected} selectable={false}>◈ GCODE / WORKSPACE</text>
+            <text fg={props.context.theme.text.muted} selectable={false}>CREATE  ·  DEBUG  ·  AUTOMATE</text>
+            <text fg={props.context.theme.text.muted} selectable={false}>{props.context.app.version}</text>
           </box>
         </Show>
+        <box width="100%" flexDirection="row" flexShrink={0} gap={2}>
+          <Mcp context={props.context} />
+          <Plugins context={props.context} />
+          <Slot path="home.footer.status" />
+          <box flexGrow={1} />
+          <Show when={visibility().version && !showDeck()}>
+            <box flexShrink={0}>
+              <text fg={props.context.theme.text.muted}>{props.context.app.version}</text>
+            </box>
+          </Show>
+        </box>
       </box>
     </Show>
   )

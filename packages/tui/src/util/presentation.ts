@@ -1,26 +1,16 @@
-import { logo } from "../logo"
+import { brand } from "../brand"
 
 const reset = "\x1b[0m"
 const bold = "\x1b[1m"
 const dim = "\x1b[90m"
+const cyan = "\x1b[38;2;77;225;214m"
+const violet = "\x1b[38;2;174;126;255m"
+const magenta = "\x1b[38;2;255;111;202m"
 
 function wordmark(pad = "") {
-  const draw = (line: string, fg: string, shadow: string, bg: string) =>
-    [...line]
-      .map((char) => {
-        if (char === "_") return `${bg} ${reset}`
-        if (char === "^") return `${fg}${bg}▀${reset}`
-        if (char === "~") return `${shadow}▀${reset}`
-        if (char === " ") return " "
-        return `${fg}${char}${reset}`
-      })
-      .join("")
-
-  return logo.left.map((line, index) => {
-    const left = draw(line, dim, "\x1b[38;5;235m", "\x1b[48;5;235m")
-    const right = draw(logo.right[index] ?? "", reset, "\x1b[38;5;238m", "\x1b[48;5;238m")
-    return `${pad}${left} ${right}`
-  })
+  return brand.logo.g.map((line, index) =>
+    `${pad}${cyan}${line}${reset} ${index % 2 === 0 ? violet : magenta}${brand.logo.code[index]}${reset}`,
+  )
 }
 
 export type SessionEpilogue = { readonly title: string; readonly sessionID?: string }
@@ -33,10 +23,10 @@ export function epilogue(input: { readonly session?: SessionEpilogue; readonly u
     ...wordmark("  "),
     "",
     ...(input.updatedVersion
-      ? [`  ${dim}Run ${reset}${bold}opencode${reset}${dim} to use ${reset}${bold}${input.updatedVersion}${reset}`, ""]
+      ? [`  ${dim}Run ${reset}${bold}gcode${reset}${dim} to use ${reset}${bold}${input.updatedVersion}${reset}`, ""]
       : []),
     ...(input.session
-      ? [row("Session", input.session.title), row("Continue", `opencode -s ${input.session.sessionID}`), ""]
+      ? [row("Session", input.session.title), ...(input.session.sessionID ? [row("Resume", `gcode -s ${input.session.sessionID}`)] : []), ""]
       : []),
   ].join("\n")
 }

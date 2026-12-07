@@ -68,9 +68,12 @@ test("resolves nested config and keybind defaults", () => {
     mode: "auto",
     enabled: true,
     scope: "cwd",
-    layout: "horizontal",
+    layout: "vertical",
     indicators: "status",
   })
+  expect(resolve({ tabs: { layout: "horizontal" } }, { terminalSuspend: true, environment: {} }).tabs.layout).toBe(
+    "horizontal",
+  )
   expect(config.session.new_location).toBe("launch")
   expect(config.session.tps).toBe(true)
   expect(config.cursor).toEqual({ style: "block", blinking: true })
@@ -108,7 +111,7 @@ test("shows resolved tab defaults in settings", () => {
     values: ["off", "on", "auto"],
   })
   expect(settings.find((setting) => setting.path.join(".") === "tabs.scope")?.default).toBe("cwd")
-  expect(settings.find((setting) => setting.path.join(".") === "tabs.layout")?.default).toBe("horizontal")
+  expect(settings.find((setting) => setting.path.join(".") === "tabs.layout")?.default).toBe("vertical")
   expect(settings.find((setting) => setting.path.join(".") === "tabs.indicators")).toMatchObject({
     default: "status",
     values: ["status", "numbers"],

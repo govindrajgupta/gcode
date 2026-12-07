@@ -147,6 +147,7 @@ import { containsAnchor, createTimelineAnchors, groupID } from "./anchors"
 import { rowsAfter, rowsBefore, rowWeight } from "./mount-budget"
 import { findMatches, findParts, findPattern, sameFindMatch, type FindMatch } from "./find"
 import { FindBar, FindText, useFindHighlight } from "./find-view"
+import { brand } from "../../brand"
 export { InlineToolRow } from "./message-parts"
 export { toolDisplay } from "./message-parts"
 
@@ -160,6 +161,17 @@ const BACKGROUND_TOOL_HINT_DELAY = 3_000
 // The tail comfortably overfills a tall viewport; older rows mount as the reader approaches them.
 const TRANSCRIPT_TAIL_ROWS = 40
 const TRANSCRIPT_BACKFILL_CHUNK = 60
+
+const transcriptAccent = {
+  user: {
+    dark: RGBA.fromHex(brand.dark.magenta["400"]),
+    light: RGBA.fromHex(brand.dark.magenta["600"]),
+  },
+  assistant: {
+    dark: RGBA.fromHex(brand.dark.cyan["400"]),
+    light: RGBA.fromHex(brand.dark.cyan["600"]),
+  },
+} as const
 
 export function Session(props: {
   scrollRef?: (scroll: ScrollBoxRenderable | undefined) => void
@@ -2185,6 +2197,9 @@ function SessionPartView(props: {
   message: (messageID: string) => SessionMessageInfo | undefined
   images?: boolean
 }) {
+  const theme = useTheme()
+  const themes = useThemes()
+  const accent = () => transcriptAccent.assistant[themes.mode() === "light" ? "light" : "dark"]
   const message = createMemo(() => props.message(props.partRef.messageID))
   const part = createMemo(() => {
     const item = message()
@@ -2196,12 +2211,29 @@ function SessionPartView(props: {
       {(item) => (
         <Switch>
           <Match when={item().type === "text"}>
-            <TextPart
-              part={item() as SessionMessageAssistantText}
-              partID={props.partRef.partID}
-              message={message() as SessionMessageAssistant}
-              last={false}
-            />
+            <box
+              border={["left"]}
+              customBorderChars={SplitBorder.customBorderChars}
+              borderColor={accent()}
+              backgroundColor={theme.background.raised.base}
+              paddingTop={1}
+              paddingBottom={1}
+              paddingRight={2}
+            >
+              <Show when={props.partRef.partID === "text:0"}>
+                <box flexDirection="row" gap={1} paddingLeft={3} paddingBottom={1}>
+                  <text fg={accent()} attributes={TextAttributes.BOLD} selectable={false}>◆  GCODE</text>
+                  <text fg={theme.text.muted} selectable={false}>// RESPONSE</text>
+                </box>
+              </Show>
+              <TextPart
+                part={item() as SessionMessageAssistantText}
+                partID={props.partRef.partID}
+                message={message() as SessionMessageAssistant}
+                last={false}
+                surface={theme.background.raised.base}
+              />
+            </box>
           </Match>
           <Match when={item().type === "reasoning"}>
             <ReasoningPart
@@ -2227,8 +2259,9 @@ function AssistantFooter(props: { message: SessionMessageAssistant }) {
   const ctx = use()
   const config = useConfig()
   const data = useData()
-  const local = useLocal()
   const theme = useTheme()
+  const themes = useThemes()
+  const accent = () => transcriptAccent.assistant[themes.mode() === "light" ? "light" : "dark"]
   const model = createMemo(
     () =>
       ctx
@@ -2262,8 +2295,8 @@ function AssistantFooter(props: { message: SessionMessageAssistant }) {
       <AssistantRetry retry={props.message.retry} />
       <box paddingLeft={3} marginTop={props.message.retry || (props.message.error && !interrupted()) ? 1 : 0}>
         <text>
-          <span style={{ fg: props.message.error ? theme.text.muted : local.agent.color(props.message.agent) }}>
-            {Locale.titlecase(props.message.agent)}
+          <span style={{ fg: props.message.error ? theme.text.muted : accent(), bold: true }}>
+            ◆ Gcode / {Locale.titlecase(props.message.agent)}
           </span>
           <Show when={ctx.terminal.width >= 28}>
             <span style={{ fg: theme.text.muted }}> · {model()}</span>
@@ -2584,8 +2617,6 @@ function UserMessage(props: { message: SessionMessageUser }) {
   const ctx = use()
   const newDesigns = useNewDesigns()
   const richMedia = useRichMedia()
-  const data = useData()
-  const local = useLocal()
   // Opted-in reads leave stored files as `media:` refs, a PromptAttachment variant the generated message type omits.
   const files = createMemo(() => deduplicateVisibleImages<PromptAttachment>(props.message.files ?? []))
   const skills = createMemo(() => props.message.skills ?? [])
@@ -2600,7 +2631,7 @@ function UserMessage(props: { message: SessionMessageUser }) {
   const theme = useTheme()
   const mode = themes.mode
   const [hover, setHover] = createSignal(false)
-  const color = createMemo(() => local.agent.color(data.session.get(ctx.sessionID)?.agent ?? "build"))
+  const color = () => transcriptAccent.user[mode() === "light" ? "light" : "dark"]
   const delivery = createMemo(() => ctx.pendingDelivery(props.message.id))
   const dialog = useDialog()
   const renderer = useRenderer()
@@ -2658,6 +2689,10 @@ function UserMessage(props: { message: SessionMessageUser }) {
           backgroundColor={hover() ? theme.decrease(theme.background.raised.base) : theme.background.raised.base}
           flexShrink={0}
         >
+          <box flexDirection="row" gap={1} paddingBottom={1}>
+            <text fg={color()} attributes={TextAttributes.BOLD} selectable={false}>◢  YOU</text>
+            <text fg={theme.text.muted} selectable={false}>// REQUEST</text>
+          </box>
           <FindText
             part={{ messageID: props.message.id, partID: "message", text: props.message.text }}
             fg={theme.text.base}

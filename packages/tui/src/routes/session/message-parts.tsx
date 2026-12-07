@@ -209,6 +209,7 @@ export function TextPart(props: {
   part: SessionMessageAssistantText
   partID: string
   message: SessionMessageAssistant
+  surface?: RGBA
 }) {
   const ctx = use()
   const theme = useTheme()
@@ -238,7 +239,7 @@ export function TextPart(props: {
           tableOptions={{ style: "grid", cellPaddingX: 1, borderColor: theme.border.base }}
           conceal={ctx.markdownMode() === "rendered"}
           fg={theme.markdown.text}
-          bg={theme.background.base}
+          bg={props.surface ?? theme.background.base}
         />
       </box>
       <SessionMedia match={inPart(props.message.id, props.partID)} />

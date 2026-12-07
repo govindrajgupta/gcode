@@ -187,7 +187,7 @@ export const settings: Setting[] = [
     category: "Tabs",
     path: ["tabs", "layout"],
     description: "Whether tabs run along the top or down the side",
-    default: "horizontal",
+    default: "vertical",
     values: ["horizontal", "vertical"],
     keywords: ["sidebar", "orientation", "left"],
   },

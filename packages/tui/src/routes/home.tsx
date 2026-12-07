@@ -18,6 +18,13 @@ import { FadeInText } from "../component/fade-in-text"
 import { brand } from "../brand"
 import { useConfig } from "../config"
 import { tint } from "../theme/color"
+import { RGBA } from "@opentui/core"
+
+const neon = {
+  cyan: RGBA.fromHex(brand.dark.cyan["400"]),
+  violet: RGBA.fromHex(brand.dark.violet["400"]),
+  magenta: RGBA.fromHex(brand.dark.magenta["400"]),
+}
 
 const placeholder = {
   normal: ["Fix a TODO in the codebase", "What is the tech stack of this project?", "Fix broken tests"],
@@ -37,6 +44,7 @@ export function Home() {
   const dimensions = useTerminalDimensions()
   const theme = useTheme()
   const [logoWidth, setLogoWidth] = createSignal(0)
+  const wide = () => dimensions().width >= 120 && dimensions().height >= 28
   // Global MCP elicitations can arrive without a session route, so keep them reachable from Home.
   const currentLocation = () => route.location ?? data.location.default()
   const forms = createMemo(() => data.session.form.list("global", currentLocation()) ?? [])
@@ -96,32 +104,60 @@ export function Home() {
       >
         <HomeBackdrop />
         <box flexGrow={1} minHeight={0} />
-        <box height={3} minHeight={0} flexShrink={1} />
-        <Show when={dimensions().width >= 36 && dimensions().height >= 20}>
-          <text fg={theme.text.muted} selectable={false}>
-            {`── ${brand.name.toUpperCase()} / AI CODING TERMINAL ──`}
-          </text>
-          <box height={1} flexShrink={0} />
-        </Show>
-        <box
-          flexShrink={0}
-          onSizeChange={function () {
-            setLogoWidth(this.width)
-          }}
+        <box height={wide() ? 1 : 3} minHeight={0} flexShrink={1} />
+        <Show
+          when={wide()}
+          fallback={
+            <>
+              <Show when={dimensions().width >= 36 && dimensions().height >= 20}>
+                <text fg={neon.violet} selectable={false}>◈  GCODE  //  COMMAND DECK  ◈</text>
+                <box height={1} flexShrink={0} />
+              </Show>
+              <box flexShrink={0} onSizeChange={function () { setLogoWidth(this.width) }}><Logo /></box>
+              <box height={1} flexShrink={0} />
+              <Show when={dimensions().width >= 36 && dimensions().height >= 20}>
+                <text fg={neon.cyan} selectable={false}>{brand.tagline}</text>
+                <box height={1} flexShrink={0} />
+              </Show>
+            </>
+          }
         >
-          <Logo />
-        </box>
-        <box height={1} flexShrink={0} />
-        <Show when={dimensions().width >= 36 && dimensions().height >= 20}>
-          <text fg={theme.text.action.primary.selected} selectable={false}>
-            {brand.tagline}
-          </text>
-          <box height={1} flexShrink={0} />
+          <box width="100%" maxWidth={112} flexDirection="row" justifyContent="space-between" flexShrink={0}>
+            <box flexDirection="column" alignItems="flex-start" flexShrink={0}>
+              <text fg={neon.violet} selectable={false}>◈  GCODE  //  COMMAND DECK</text>
+              <box height={1} flexShrink={0} />
+              <box flexShrink={0} onSizeChange={function () { setLogoWidth(this.width) }}><Logo /></box>
+              <box height={1} flexShrink={0} />
+              <text fg={neon.cyan} selectable={false}>{brand.tagline}</text>
+            </box>
+            <box width={32} flexDirection="column" paddingLeft={2} border={["left"]} borderColor={neon.violet} flexShrink={0}>
+              <text fg={neon.magenta} selectable={false}>◢  START HERE</text>
+              <box height={1} flexShrink={0} />
+              <text fg={theme.text.base} selectable={false}>01  WRITE CODE</text>
+              <text fg={neon.cyan} selectable={false}>02  FIX ISSUES</text>
+              <text fg={theme.text.base} selectable={false}>03  SET AUTOMATIONS</text>
+              <box height={1} flexShrink={0} />
+              <text fg={theme.text.muted} selectable={false}>TYPE A REQUEST BELOW  ↘</text>
+            </box>
+          </box>
+          <box height={2} flexShrink={0} />
         </Show>
         <UpdateNotification width={logoWidth()} />
-        <box width="100%" maxWidth={75} zIndex={1000} paddingTop={1} flexShrink={0} position="relative">
+        <Show when={dimensions().width >= 56 && dimensions().height >= 24}>
+          <box width="100%" maxWidth={wide() ? 112 : 75} flexDirection="row" justifyContent="space-between" flexShrink={0}>
+            <text fg={neon.magenta} selectable={false}>◢  CREATE / DEBUG / AUTOMATE</text>
+            <text fg={theme.text.muted} selectable={false}>GCODE  ◉  WORKSPACE</text>
+          </box>
+        </Show>
+        <box width="100%" maxWidth={wide() ? 112 : 75} zIndex={1000} paddingTop={1} flexShrink={0} position="relative">
           <Prompt ref={bind} placeholders={placeholder} disabled={forms().length > 0} />
         </box>
+        <Show when={dimensions().width >= 56 && dimensions().height >= 24}>
+          <box width="100%" maxWidth={wide() ? 112 : 75} flexDirection="row" justifyContent="space-between" flexShrink={0}>
+            <text fg={neon.cyan} selectable={false}>╰─ INPUT CHANNEL OPEN</text>
+            <text fg={neon.violet} selectable={false}>✦  YOUR NEXT IDEA STARTS HERE</text>
+          </box>
+        </Show>
         <box flexGrow={1} minHeight={0} />
       </box>
       <box width="100%" flexShrink={0}>
@@ -148,38 +184,41 @@ function HomeBackdrop() {
   const config = useConfig().data
   const theme = useTheme()
   const [frame, setFrame] = createSignal(0)
-  const width = createMemo(() => Math.min(78, Math.max(0, dimensions().width - 4)))
+  const width = createMemo(() => Math.min(106, Math.max(0, dimensions().width - (dimensions().width >= 120 ? 30 : 4))))
   const phase = () => (config.animations === false ? 0 : frame())
   const line = (seed: number) =>
     Array.from({ length: width() }, (_, index) => {
       const position = (index + seed + phase()) % 37
-      return position === 0 ? "✦" : position === 11 || position === 25 ? "·" : " "
+      return position === 0 ? "✦" : position === 11 ? "✧" : position === 25 ? "·" : " "
     }).join("")
-  const color = () => tint(theme.background.base, theme.text.muted, 0.22)
+  const circuit = (seed: number) =>
+    Array.from({ length: width() }, (_, index) => {
+      const position = (index + seed + phase()) % 21
+      return position === 0 ? "◆" : position === 1 || position === 20 ? "─" : position === 10 ? "┼" : "·"
+    }).join("")
+  const color = (value: RGBA, strength: number) => tint(theme.background.base, value, strength)
 
   createEffect(() => {
     if (config.animations === false || dimensions().width < 36 || dimensions().height < 20) return
-    const timer = setInterval(() => setFrame((value) => (value + 1) % 37), 480)
+    const timer = setInterval(() => setFrame((value) => (value + 1) % 777), 360)
     onCleanup(() => clearInterval(timer))
   })
 
   return (
     <Show when={dimensions().width >= 36 && dimensions().height >= 20}>
       <box position="absolute" top={1} left={0} width="100%" alignItems="center">
-        <text fg={color()} selectable={false}>
+        <text fg={color(neon.violet, 0.62)} selectable={false}>
           {line(0)}
         </text>
-        <text fg={color()} selectable={false}>
+        <text fg={color(neon.cyan, 0.48)} selectable={false}>
           {line(19)}
         </text>
+        <text fg={color(neon.magenta, 0.44)} selectable={false}>{line(33)}</text>
       </box>
       <box position="absolute" bottom={1} left={0} width="100%" alignItems="center">
-        <text fg={color()} selectable={false}>
-          {line(8)}
-        </text>
-        <text fg={color()} selectable={false}>
-          {line(29)}
-        </text>
+        <text fg={color(neon.cyan, 0.45)} selectable={false}>{circuit(0)}</text>
+        <text fg={color(neon.magenta, 0.56)} selectable={false}>{circuit(11)}</text>
+        <text fg={color(neon.violet, 0.4)} selectable={false}>{line(29)}</text>
       </box>
     </Show>
   )

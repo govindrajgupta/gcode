@@ -30,7 +30,7 @@ export const ensureMachineClient = Effect.fn("cli.machine.client")(function* () 
   const serverFlag = yield* Effect.serviceOption(Server).pipe(Effect.map(Option.flatten))
   if (Option.isNone(serverFlag) && (yield* ServiceConfig.read()).disabled === true)
     return yield* Effect.fail(
-      new Error("Managing machines requires the background service; run `opencode service unset disabled` first."),
+      new Error("Managing machines requires the background service; run `gcode service unset disabled` first."),
     )
   const server = yield* ServerConnection.resolve()
   return OpenCode.make({ baseUrl: server.endpoint.url, headers: Service.headers(server.endpoint) })
@@ -104,9 +104,9 @@ export function formatMachineDetails(status: MachineStatus) {
   if (status.type !== "incompatible") return undefined
   const reason = status.reason
   if (reason.type === "protocol-error")
-    return "worker sent a first message this server can't read; update opencode-worker on that machine"
+    return "worker sent a first message this server can't read; update the Gcode worker on that machine"
   const update =
-    reason.worker < reason.server ? "update opencode-worker on that machine" : "update OpenCode on this server"
+    reason.worker < reason.server ? "update the Gcode worker on that machine" : "update Gcode on this server"
   return `worker speaks protocol ${reason.worker}, this server needs ${reason.server}; ${update}`
 }
 

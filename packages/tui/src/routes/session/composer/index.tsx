@@ -1,5 +1,5 @@
 import { createEffect, createMemo, For, onCleanup, Show } from "solid-js"
-import { TextAttributes } from "@opentui/core"
+import { RGBA, TextAttributes } from "@opentui/core"
 import { useTheme } from "../../../context/theme"
 import { SplitBorder } from "../../../ui/border"
 import { Keymap } from "../../../context/keymap"
@@ -9,6 +9,10 @@ import { ScriptsTab } from "./scripts-tab"
 import { TerminalsTab } from "./terminals-tab"
 import { ComposerContext } from "./context"
 import { createComposerTabs } from "./tabs"
+import { brand } from "../../../brand"
+
+const deckViolet = RGBA.fromHex(brand.dark.violet["400"])
+const deckMagenta = RGBA.fromHex(brand.dark.magenta["400"])
 
 export type ComposerProps = {
   sessionID: string
@@ -71,7 +75,7 @@ export function Composer(props: ComposerProps) {
         <box
           {...SplitBorder}
           border={["left"]}
-          borderColor={theme.border.base}
+          borderColor={deckViolet}
           backgroundColor={theme.background.raised.base}
           paddingLeft={1}
           paddingRight={2}
@@ -79,6 +83,9 @@ export function Composer(props: ComposerProps) {
           paddingBottom={1}
         >
           <box gap={1}>
+            <box flexDirection="row" paddingLeft={1}>
+              <text fg={deckMagenta} attributes={TextAttributes.BOLD} selectable={false}>◢ GCODE / WORKSPACE TOOLS</text>
+            </box>
             <box flexDirection="row" justifyContent="space-between" paddingLeft={1}>
               <Show
                 when={tabList().length > 1}

@@ -99,6 +99,7 @@ import { useWorkingDirectoryActions } from "../../ui/working-directory-actions"
 import { truncateFilePath } from "../../ui/file-path"
 import { PromptMetadataRow } from "./metadata"
 import { limitLabel, useUsageLimits } from "../usage"
+import { brand } from "../../brand"
 
 export type PromptProps = {
   sessionID?: string
@@ -1777,7 +1778,7 @@ export function Prompt(props: PromptProps) {
         return `Run a command… "${shell()[store.placeholder % shell().length]}"`
       }
       if (!list().length) return undefined
-      return `Ask anything… "${list()[store.placeholder % list().length]}"`
+      return `Describe a task… "${list()[store.placeholder % list().length]}"`
     })()
     if (!value) return undefined
     const width = dimensions().width < 44 ? dimensions().width - 5 : Math.min(75, dimensions().width - 4) - 5
@@ -1831,14 +1832,32 @@ export function Prompt(props: PromptProps) {
   })
   const maxHeight = createMemo(() => Math.max(6, Math.floor(dimensions().height / 3)))
 
-  const promptBg = createMemo(() => theme.decrease(theme.background.raised.base))
+  const promptBg = createMemo(() =>
+    tint(theme.decrease(theme.background.raised.base), RGBA.fromHex(brand.dark.violet["500"]), 0.12),
+  )
+  const deckAccent = RGBA.fromHex(brand.dark.magenta["400"])
 
   return (
     <>
       <box ref={(r: BoxRenderable) => (anchor = r)} visible={props.visible !== false} width="100%">
+        <Show when={props.sessionID && dimensions().width >= 56 && dimensions().height >= 20}>
+          <box
+            width="100%"
+            flexDirection="row"
+            justifyContent="space-between"
+            backgroundColor={promptBg()}
+            paddingLeft={dimensions().width < 80 ? 1 : 2}
+            paddingRight={dimensions().width < 80 ? 1 : 2}
+          >
+            <text fg={deckAccent} selectable={false}>◢ GCODE / INPUT DECK</text>
+            <text fg={theme.text.muted} selectable={false}>
+              {status() === "running" ? "MODEL WORKING" : store.mode === "shell" ? "SHELL MODE" : "CHAT MODE"}
+            </text>
+          </box>
+        </Show>
         <box
           width="100%"
-          border={["left"]}
+          border={["left", "right"]}
           borderColor={borderHighlight()}
           customBorderChars={{
             ...SplitBorder.customBorderChars,
