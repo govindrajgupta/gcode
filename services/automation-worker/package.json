@@ -1,0 +1,22 @@
+{
+  "name": "@gcode/automation-worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun build src/index.ts --target=node --outfile dist/index.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@neon/functions": "^0.11.0",
+    "cron-parser": "^5.10.6",
+    "ipaddr.js": "^2.5.0",
+    "nodemailer": "^7.0.0",
+    "pg": "^8.16.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/nodemailer": "^7.0.0",
+    "@types/pg": "^8.0.0",
+    "typescript": "^5.9.0"
+  }
+}

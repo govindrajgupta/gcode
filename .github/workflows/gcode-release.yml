@@ -1,0 +1,116 @@
+name: Gcode release
+
+on:
+  push:
+    tags: ["gcode-v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gcode-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'govindrajgupta/gcode'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: linux-x64-baseline, asset: linux-x64, extension: "" }
+          - { target: linux-arm64, asset: linux-arm64, extension: "" }
+          - { target: linux-x64-baseline-musl, asset: linux-x64-musl, extension: "" }
+          - { target: linux-arm64-musl, asset: linux-arm64-musl, extension: "" }
+          - { target: darwin-x64-baseline, asset: darwin-x64, extension: "" }
+          - { target: darwin-arm64, asset: darwin-arm64, extension: "" }
+          - { target: windows-x64-baseline, asset: windows-x64, extension: ".exe" }
+          - { target: windows-arm64, asset: windows-arm64, extension: ".exe" }
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - name: Validate Gcode tag
+        shell: bash
+        run: |
+          [[ "$GITHUB_REF_NAME" =~ ^gcode-v[0-9]+\.[0-9]+\.[0-9]+([.-][A-Za-z0-9.-]+)?$ ]]
+          echo "OPENCODE_VERSION=${GITHUB_REF_NAME#gcode-v}" >> "$GITHUB_ENV"
+      - name: Set up Bun
+        uses: ./.github/actions/setup-bun
+        with:
+          bun-version: 1.4.4
+      - name: Build standalone Gcode
+        working-directory: packages/cli
+        shell: bash
+        run: bun run build
+        env:
+          OPENCODE_CHANNEL: latest
+          OPENCODE_TARGET: ${{ matrix.target }}
+          BUN_COMPILE_RELEASE: bun-v1.4.4
+          GH_TOKEN: ${{ github.token }}
+      - name: Stage release asset
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/gcode-assets"
+          cp "packages/cli/dist/cli-${{ matrix.target }}/bin/gcode${{ matrix.extension }}" \
+            "$RUNNER_TEMP/gcode-assets/gcode-${{ matrix.asset }}${{ matrix.extension }}"
+          test -s "$RUNNER_TEMP/gcode-assets/gcode-${{ matrix.asset }}${{ matrix.extension }}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: gcode-${{ matrix.asset }}
+          path: ${{ runner.temp }}/gcode-assets/
+          if-no-files-found: error
+          compression-level: 0
+
+  source:
+    if: github.repository == 'govindrajgupta/gcode'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - name: Stage verified launcher and source fallback
+        shell: bash
+        run: |
+          [[ "$GITHUB_REF_NAME" =~ ^gcode-v[0-9]+\.[0-9]+\.[0-9]+([.-][A-Za-z0-9.-]+)?$ ]]
+          mkdir -p "$RUNNER_TEMP/gcode-assets"
+          git archive --format=zip --output="$RUNNER_TEMP/gcode-assets/gcode-source.zip" "$GITHUB_SHA"
+          cp installers/gcode-launch.sh installers/gcode-launch.ps1 "$RUNNER_TEMP/gcode-assets/"
+          test -s "$RUNNER_TEMP/gcode-assets/gcode-source.zip"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: gcode-source
+          path: ${{ runner.temp }}/gcode-assets/
+          if-no-files-found: error
+          compression-level: 0
+
+  publish:
+    needs: [build, source]
+    if: github.repository == 'govindrajgupta/gcode'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: gcode-*
+          path: ${{ runner.temp }}/gcode-assets
+          merge-multiple: true
+      - name: Publish only Gcode assets
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$GITHUB_REF_NAME" =~ ^gcode-v[0-9]+\.[0-9]+\.[0-9]+([.-][A-Za-z0-9.-]+)?$ ]]
+          for asset in \
+            gcode-linux-x64 gcode-linux-arm64 gcode-linux-x64-musl gcode-linux-arm64-musl \
+            gcode-darwin-x64 gcode-darwin-arm64 gcode-windows-x64.exe gcode-windows-arm64.exe \
+            gcode-launch.sh gcode-launch.ps1 gcode-source.zip; do
+            test -s "$RUNNER_TEMP/gcode-assets/$asset"
+          done
+          gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP/gcode-assets/"* \
+            --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Gcode ${GITHUB_REF_NAME#gcode-v}" \
+            --notes "Standalone Gcode terminal and verified one-command installers."
