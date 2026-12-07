@@ -78,7 +78,7 @@ export async function POST(request: Request) {
     JOIN control_entitlements e ON e.email = a.email
     WHERE a.email = ${session.access.user.email} AND a.enabled = true
       AND a.auth_user_id = ${session.access.user.id}::uuid AND u."emailVerified" = true
-      AND e.starts_at <= now() AND e.ends_at > now() AND e.credit_used < e.credit_limit
+      AND e.starts_at <= now() AND e.ends_at > now() AND (e.unlimited OR e.credit_used < e.credit_limit)
     RETURNING id, name, kind, cron, timezone, next_run_at, enabled, recipient_email,
       subject, body, task_prompt, created_at, updated_at
   `

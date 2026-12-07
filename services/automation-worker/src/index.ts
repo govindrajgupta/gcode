@@ -116,7 +116,7 @@ async function eligible(run: Run) {
      WHERE u.email = $1 AND u.auth_user_id = $2 AND u.enabled = true
        AND auth."emailVerified" = true AND lower(auth.email) = u.email
        AND a.owner_user_id = u.auth_user_id AND a.owner_email = u.email AND a.enabled = true
-       AND e.starts_at <= now() AND e.ends_at > now() AND e.credit_used < e.credit_limit
+       AND e.starts_at <= now() AND e.ends_at > now() AND (e.unlimited OR e.credit_used < e.credit_limit)
      LIMIT 1`,
     [run.owner_email, run.owner_user_id, run.id],
   )
@@ -181,7 +181,7 @@ async function runAgentTask(run: Run) {
      SET credit_used = e.credit_used + 1, updated_at = now()
      FROM control_allowed_users u
      WHERE e.email = $1 AND u.email = e.email AND u.auth_user_id = $2 AND u.enabled = true
-       AND e.starts_at <= now() AND e.ends_at > now() AND e.credit_used < e.credit_limit
+       AND e.starts_at <= now() AND e.ends_at > now() AND (e.unlimited OR e.credit_used < e.credit_limit)
      RETURNING e.starts_at, e.ends_at`,
     [run.owner_email, run.owner_user_id],
   )

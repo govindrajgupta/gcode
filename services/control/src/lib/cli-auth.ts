@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto"
 import { accessForIdentity } from "@/lib/access"
 import { db } from "@/lib/db"
+import { toEntitlement, type Entitlement } from "@/lib/entitlement"
 
 export function randomSecret() {
   return randomBytes(32).toString("base64url")
@@ -10,38 +11,10 @@ export function hashSecret(secret: string) {
   return createHash("sha256").update(secret).digest("hex")
 }
 
-export type Entitlement = {
-  periodKind: "month" | "year" | "custom"
-  startsAt: string
-  endsAt: string
-  creditLimit: number
-  creditUsed: number
-  creditsRemaining: number
-  active: boolean
-}
-
-function toEntitlement(row: Record<string, unknown>): Entitlement {
-  const startsAt = new Date(row.starts_at as string).toISOString()
-  const endsAt = new Date(row.ends_at as string).toISOString()
-  const creditLimit = Number(row.credit_limit)
-  const creditUsed = Number(row.credit_used)
-  const creditsRemaining = Math.max(0, creditLimit - creditUsed)
-  const now = Date.now()
-  return {
-    periodKind: row.period_kind as Entitlement["periodKind"],
-    startsAt,
-    endsAt,
-    creditLimit,
-    creditUsed,
-    creditsRemaining,
-    active: now >= Date.parse(startsAt) && now < Date.parse(endsAt) && creditsRemaining > 0,
-  }
-}
-
 export async function entitlementForEmail(email: string): Promise<Entitlement | null> {
   const sql = db()
   const rows = await sql`
-    SELECT period_kind, starts_at, ends_at, credit_limit, credit_used
+    SELECT period_kind, starts_at, ends_at, unlimited, credit_limit, credit_used
     FROM control_entitlements WHERE email = ${email} LIMIT 1
   `
   const row = rows[0]
@@ -56,7 +29,7 @@ export async function consumeCredit(email: string, userId: string): Promise<Enti
     UPDATE control_entitlements e
     SET credit_used = e.credit_used + 1, updated_at = now()
     WHERE e.email = ${email} AND e.starts_at <= now() AND e.ends_at > now()
-      AND e.credit_used < e.credit_limit
+      AND (e.unlimited OR e.credit_used < e.credit_limit)
       AND EXISTS (
         SELECT 1 FROM control_allowed_users a
         JOIN neon_auth."user" u ON u.id = a.auth_user_id
@@ -64,7 +37,7 @@ export async function consumeCredit(email: string, userId: string): Promise<Enti
           AND a.auth_user_id = ${userId}::uuid
           AND u."emailVerified" = true AND lower(u.email) = a.email
       )
-    RETURNING e.period_kind, e.starts_at, e.ends_at, e.credit_limit, e.credit_used
+    RETURNING e.period_kind, e.starts_at, e.ends_at, e.unlimited, e.credit_limit, e.credit_used
   `
   return rows[0] ? toEntitlement(rows[0]) : null
 }

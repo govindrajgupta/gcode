@@ -18,9 +18,10 @@ export type Access = {
     periodKind: "month" | "year" | "custom"
     startsAt: string
     endsAt: string
-    creditLimit: number
+    unlimited: boolean
+    creditLimit: number | null
     creditUsed: number
-    creditsRemaining: number
+    creditsRemaining: number | null
     active: boolean
   }
 }

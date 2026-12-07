@@ -54,6 +54,7 @@ export async function grantCredits(formData: FormData) {
   const startValue = formData.get("startDate")
   const endValue = formData.get("endDate")
   const creditValue = formData.get("creditLimit")
+  const modeValue = formData.get("creditMode")
   const email = typeof emailValue === "string" ? normalizedEmail(emailValue) : ""
   if (!validEmail(email) || (periodValue !== "month" && periodValue !== "year" && periodValue !== "custom")) {
     redirect("/admin?notice=invalid-grant")
@@ -79,19 +80,22 @@ export async function grantCredits(formData: FormData) {
     customEnd.setUTCDate(customEnd.getUTCDate() + 1)
     endsAt.setTime(customEnd.getTime())
   }
-  const creditLimit = typeof creditValue === "string" ? Number(creditValue) : NaN
-  if (endsAt <= startsAt || !Number.isSafeInteger(creditLimit) || creditLimit < 1 || creditLimit > 1_000_000_000) {
+  const unlimited = modeValue === "unlimited"
+  const creditLimit = unlimited ? 0 : typeof creditValue === "string" && creditValue.trim() ? Number(creditValue) : NaN
+  if ((modeValue !== "limited" && modeValue !== "unlimited") || endsAt <= startsAt ||
+    !Number.isSafeInteger(creditLimit) || creditLimit < 0 || (!unlimited && creditLimit < 1) || creditLimit > 1_000_000_000) {
     redirect("/admin?notice=invalid-grant")
   }
   const sql = db()
   const rows = await sql`
-    INSERT INTO control_entitlements (email, period_kind, starts_at, ends_at, credit_limit, credit_used)
-    SELECT ${email}, ${periodValue}, ${startsAt.toISOString()}, ${endsAt.toISOString()}, ${creditLimit}, 0
+    INSERT INTO control_entitlements (email, period_kind, starts_at, ends_at, unlimited, credit_limit, credit_used)
+    SELECT ${email}, ${periodValue}, ${startsAt.toISOString()}, ${endsAt.toISOString()}, ${unlimited}, ${creditLimit}, 0
     FROM control_allowed_users WHERE email = ${email} AND enabled = true
     ON CONFLICT (email) DO UPDATE SET
       period_kind = EXCLUDED.period_kind,
       starts_at = EXCLUDED.starts_at,
       ends_at = EXCLUDED.ends_at,
+      unlimited = EXCLUDED.unlimited,
       credit_limit = EXCLUDED.credit_limit,
       credit_used = 0,
       updated_at = now()

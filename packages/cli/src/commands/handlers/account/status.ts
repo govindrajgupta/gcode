@@ -17,7 +17,9 @@ export default Runtime.handler(Commands.commands.account.commands.status, () =>
     process.stdout.write(`User: ${current.access.user.email}\nRole: ${current.access.role}\n`)
     process.stdout.write(
       entitlement?.active
-        ? `Credits: ${entitlement.creditsRemaining} remaining (${entitlement.creditUsed}/${entitlement.creditLimit} used)\n`
+        ? entitlement.unlimited
+          ? `Credits: unlimited (${entitlement.creditUsed} used)\n`
+          : `Credits: ${entitlement.creditsRemaining} remaining (${entitlement.creditUsed}/${entitlement.creditLimit} used)\n`
         : "Credits: no active allowance\n",
     )
   }).pipe(handlePromptErrors),

@@ -13,7 +13,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const sql = db()
   const users = await sql`
     SELECT a.email, a.role, a.enabled, a.auth_user_id::text AS auth_user_id,
-      e.period_kind, e.starts_at, e.ends_at, e.credit_limit, e.credit_used
+      e.period_kind, e.starts_at, e.ends_at, e.unlimited, e.credit_limit, e.credit_used
     FROM control_allowed_users a
     LEFT JOIN control_entitlements e ON e.email = a.email
     ORDER BY CASE WHEN a.role = 'admin' THEN 0 ELSE 1 END, a.email
@@ -57,12 +57,13 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       </section>
       <section className="panel">
         <div className="panel-heading"><span className="panel-icon">02</span><h2>Assign credits</h2></div>
-        <p>One credit covers one model request. Assign a new period to reset the used count for that user.</p>
+        <p>One credit covers one model request. Unlimited removes the credit cap for the selected period. Assigning a new period resets the used count.</p>
         <form action={grantCredits} className="stack">
           <label htmlFor="grant-email">Allowed email</label>
           <input id="grant-email" name="email" type="email" placeholder="person@company.com" required />
           <div className="form-row"><div><label htmlFor="period-kind">Period</label><select id="period-kind" name="periodKind" defaultValue="month"><option value="month">Month</option><option value="year">Year</option><option value="custom">Custom end date</option></select></div><div><label htmlFor="start-date">Start date (UTC)</label><input id="start-date" name="startDate" type="date" defaultValue={today} required /></div></div>
-          <div className="form-row"><div><label htmlFor="end-date">Custom end date (inclusive)</label><input id="end-date" name="endDate" type="date" /></div><div><label htmlFor="credit-limit">Credit allowance</label><input id="credit-limit" name="creditLimit" type="number" min="1" max="1000000000" step="1" placeholder="500" required /></div></div>
+          <div className="form-row"><div><label htmlFor="end-date">Custom end date (inclusive)</label><input id="end-date" name="endDate" type="date" /></div><div><label htmlFor="credit-mode">Credit mode</label><select id="credit-mode" name="creditMode" defaultValue="limited"><option value="limited">Limited</option><option value="unlimited">Unlimited for this period</option></select></div></div>
+          <label htmlFor="credit-limit">Credit allowance (limited mode only)</label><input id="credit-limit" name="creditLimit" type="number" min="1" max="1000000000" step="1" placeholder="500" />
           <button type="submit">Assign allowance</button>
         </form>
       </section>
@@ -84,7 +85,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           <td><strong>{String(user.email)}</strong><small>{user.auth_user_id ? "Identity linked" : "Awaiting first sign-in"}</small></td>
           <td>{String(user.role)}</td>
           <td><span className={user.enabled ? "pill active" : "pill"}>{user.enabled ? "Enabled" : "Revoked"}</span></td>
-          <td>{user.credit_limit == null ? "—" : `${Number(user.credit_limit) - Number(user.credit_used)} / ${Number(user.credit_limit)}`}</td>
+          <td>{user.credit_limit == null ? "—" : user.unlimited === true ? `Unlimited · ${Number(user.credit_used)} used` : `${Number(user.credit_limit) - Number(user.credit_used)} / ${Number(user.credit_limit)}`}</td>
           <td>{user.starts_at ? `${new Date(user.starts_at as string).toISOString().slice(0, 10)} → ${new Date(user.ends_at as string).toISOString().slice(0, 10)}` : "—"}</td>
           <td>{user.role === "user" && user.enabled && <form action={revokeUser}><input type="hidden" name="email" value={String(user.email)} /><button className="ghost danger" type="submit">Revoke</button></form>}</td>
         </tr>)}
