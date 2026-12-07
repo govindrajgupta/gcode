@@ -9,8 +9,8 @@ services:
     rootDir: services/control
     domains:
       - gcode.enxtai.in
-    buildCommand: if [ -f package-lock.json ]; then npm ci && npm run build; else cd services/control && npm ci && npm run build; fi
-    startCommand: if [ -f package-lock.json ]; then npm run start -- --hostname 0.0.0.0 --port $PORT; else cd services/control && npm run start -- --hostname 0.0.0.0 --port $PORT; fi
+    buildCommand: if [ -f package-lock.json ]; then npm ci --workspaces=false && npm run build --workspaces=false; else cd services/control && npm ci --workspaces=false && npm run build --workspaces=false; fi
+    startCommand: if [ -f package-lock.json ]; then npm run start --workspaces=false -- --hostname 0.0.0.0 --port $PORT; else cd services/control && npm run start --workspaces=false -- --hostname 0.0.0.0 --port $PORT; fi
     autoDeployTrigger: commit
     envVars:
       - key: DATABASE_URL
