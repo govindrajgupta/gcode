@@ -24,6 +24,6 @@ services:
       - key: GCODE_ENCRYPTION_KEY
         sync: false
       - key: GCODE_OPENAI_MODEL
-        value: gpt-6.2-sol
+        value: gpt-6-sol
       - key: NEXT_TELEMETRY_DISABLED
         value: '1'

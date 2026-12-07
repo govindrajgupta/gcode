@@ -204,6 +204,7 @@ $bun = Get-Bun
 $entry = Join-Path $source 'packages\cli\src\index.ts'
 $preload = Join-Path $source 'packages\cli\node_modules\@opentui\solid\scripts\preload.js'
 if (-not (Test-Path -LiteralPath $preload)) { throw 'The installed Gcode source is missing the terminal preload.' }
+$env:GCODE_RELEASE_VERSION = $selected.Substring(7)
 # The package bunfig only applies when Bun starts inside packages/cli. An explicit
 # preload keeps the caller's project directory as the working directory.
 & $bun --preload=$preload $entry @args

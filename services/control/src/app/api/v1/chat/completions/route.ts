@@ -81,13 +81,15 @@ export async function POST(request: Request) {
   delete safeBody.audio
   delete safeBody.modalities
   delete safeBody.prediction
+  delete safeBody.logprobs
   delete safeBody.top_logprobs
   delete safeBody.n
+  const model = process.env.GCODE_OPENAI_MODEL?.trim() || "gpt-6-sol"
   const payload = {
     ...safeBody,
-    model: process.env.GCODE_OPENAI_MODEL?.trim() || "gpt-6.2-sol",
+    model,
+    ...(model === "gpt-6-sol" ? { reasoning_effort: "none" } : {}),
     max_completion_tokens: outputLimit,
-    logprobs: false,
     store: false,
     user: identity.access.user.id,
     ...(stream ? { stream_options: { include_usage: true } } : {}),

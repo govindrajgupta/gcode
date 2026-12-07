@@ -243,7 +243,7 @@ async function prepareRuntime(account: StoredAccount, allowed: Access) {
   const providers = record(parsed.providers) ? parsed.providers : {}
   const prior = record(providers.gcode) ? providers.gcode : {}
   const models = record(prior.models) ? prior.models : {}
-  const model = (process.env.GCODE_MODEL ?? "gpt-6.2-sol").trim()
+  const model = (process.env.GCODE_MODEL ?? "gpt-6-sol").trim()
   if (!model || model.includes("/")) throw new Error("GCODE_MODEL must be a model ID without a provider prefix")
   const accountDir = path.dirname(accountFile())
   const userDir = path.join(accountDir, "users", createHash("sha256").update(allowed.user.id).digest("hex"))
